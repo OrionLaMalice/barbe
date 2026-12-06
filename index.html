@@ -137,7 +137,7 @@ function geo(L,W,H){
   const tA=Wd(-.44,bLow+.04),tB=Wd(.44,bLow+.04);
   const boucA=[...qb(tA,Wd(-.42,bChin-.12),tip,10),...qb(tip,Wd(.42,bChin-.12),tB,10).slice(1)];
   return {mw,full:[...cA,...NOSE.map(P),...cB,...sB.before.slice().reverse(),...neck.slice().reverse(),...sA.before],
-    must,mustA:[must,corner(fA,1),corner(fB,-1)],bouc,boucA,chin,lip,jaw:JAW.map(P),neck,cheekA:cA,cheekB:cB,lips:LIPS.map(i=>lerp(P(i),Mc,.28)),shave};
+    must,mustA:[must,corner(fA,1),corner(fB,-1)],bouc,boucA,chin,lip,jaw:JAW.map(P),neck,cheekA:cA,cheekB:cB,lips:LIPS.map(i=>lerp(P(i),Mc,.28)),shave,band:[...JAW.map(P),...JAW.map(P).reverse().map(p=>{const d=sub(ctr,p),n=Math.hypot(...d)||1;return add(p,mul(d,.24*mw/n))})],bandIn:JAW.map(P).map(p=>{const d=sub(ctr,p),n=Math.hypot(...d)||1;return add(p,mul(d,.24*mw/n))})};
 }
 
 /* lissage des repères pour éviter que ça tremble */
@@ -162,8 +162,8 @@ function draw(L){
   const clipP=new Path2D();clipP.rect(0,0,W,H);clipP.addPath(lipsP);ctx.clip(clipP,'evenodd');
   S.z.forEach(([k,l])=>{
     const col=LEN[l];
-    if(k==='jaw'){ctx.save();ctx.clip(fullP);ctx.globalAlpha=fill?prm.op/100:.0;ctx.strokeStyle=col;ctx.lineWidth=g.mw*.22;ctx.lineJoin='round';ctx.stroke(path(g.jaw,false));ctx.restore();
-      ctx.save();ctx.globalAlpha=.9;ctx.strokeStyle=col;ctx.lineWidth=lw*.6;ctx.setLineDash([lw*2,lw]);ctx.stroke(path(g.jaw,false));ctx.restore();return}
+    if(k==='jaw'){ctx.save();if(fill){ctx.globalAlpha=Math.min(.8,prm.op/100+.35);ctx.fillStyle=col;ctx.fill(path(g.band))}
+      ctx.globalAlpha=1;ctx.strokeStyle=col;ctx.lineWidth=lw*.8;ctx.setLineDash([lw*2,lw]);ctx.stroke(path(g.bandIn,false));ctx.restore();return}
     const v=g[k],polys=Array.isArray(v[0][0])?v:[v];
     polys.forEach(pl=>{const p=path(pl);
       if(fill){ctx.globalAlpha=prm.op/100;ctx.fillStyle=col;ctx.fill(p)}
