@@ -53,7 +53,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:30px}
       <label class="sl"><span>Ligne des joues</span><input type="range" id="cheek" min="-0.4" max="0.9" step="0.01"></label>
       <label class="sl"><span>Limite du cou</span><input type="range" id="neck" min="0" max="1.2" step="0.01"></label></div>
       <div id="adjS" hidden><label class="sl"><span>Contour sourcils</span><input type="range" id="bm" min="0" max="0.8" step="0.01"></label>
-      <label class="sl"><span>Début des sourcils</span><input type="range" id="bs" min="-0.4" max="1.2" step="0.01"></label></div>
+      <label class="sl"><span>Début des sourcils</span><input type="range" id="bs" min="0" max="1.5" step="0.01"></label></div>
       <label class="sl"><span>Remplissage</span><input type="range" id="op" min="0" max="70" step="1"></label>
     </div>
     <div class="step"><button id="prev" aria-label="Étape précédente">‹</button><div id="stepTxt"></div><button id="next" aria-label="Étape suivante">›</button></div>
@@ -161,11 +161,11 @@ function browGeo(L,W,H){
     const upE=up.map(ex),loE=lo.map(ex);
     const A=P(b.ala),E=P(b.ein),dir=nrm(sub(E,A));
     let hv=sub(mid,A);hv=nrm(sub(hv,mul(dir,dot(hv,dir))));
-    const tTop=dot(sub(up[4],A),dir)+1.1*bh,tBot=dot(sub(mid,A),dir);
-    const off=mul(hv,prm.bs*bh);
-    const top=add(add(A,mul(dir,tTop)),off),bot=add(add(A,mul(dir,tBot)),off);
+    const inU=upE[4],inL=loE[4],off=mul(hv,Math.max(0,prm.bs)*bh*.6);
+    const top=add(add(inU,mul(dir,.9*bh)),off),bot=add(add(inL,mul(dir,-dot(sub(inL,mid),dir)-.2*bh)),off);
+    const tTop=dot(sub(up[4],A),dir)+1.1*bh;
     const under=[...loE,...b.lid.map(i=>lerp(P(i),c,.42)).reverse()];
-    return {brow:[...upE,...loE.slice().reverse()],upE,top,bot,A,under,bh};
+    return {brow:[...upE,...loE.slice().reverse()],upE,top,bot,A,under,bh,ruleTop:add(A,mul(dir,tTop))};
   });
   return {sides,glab:[sides[0].top,sides[1].top,sides[1].bot,sides[0].bot]};
 }
@@ -177,10 +177,11 @@ function drawBrows(L){
     if(fill){ctx.globalAlpha=Math.min(.55,prm.op/100+.1);ctx.fillStyle='#ffd54a';ctx.fill(p)}
     ctx.globalAlpha=.95;ctx.strokeStyle='#ffd54a';ctx.lineWidth=lw*.7;ctx.setLineDash([lw*1.5,lw]);ctx.stroke(p);ctx.restore()});
   const gp=path(g.glab);
+  ctx.save();const cg=new Path2D();cg.rect(0,0,W,H);cg.addPath(browsP);ctx.clip(cg,'evenodd');
   if(fill){ctx.globalAlpha=Math.min(.7,prm.op/100+.25);ctx.fillStyle=hatch(lw);ctx.fill(gp)}
-  ctx.globalAlpha=1;ctx.setLineDash([lw*1.5,lw]);ctx.strokeStyle='#ff3b55';ctx.lineWidth=lw*.8;ctx.stroke(gp);
+  ctx.globalAlpha=1;ctx.setLineDash([lw*1.5,lw]);ctx.strokeStyle='#ff3b55';ctx.lineWidth=lw*.8;ctx.stroke(gp);ctx.restore();
   ctx.setLineDash([lw*.6,lw*.9]);ctx.strokeStyle='#ffffff';ctx.lineWidth=lw*.5;ctx.globalAlpha=.7;
-  g.sides.forEach(s=>ctx.stroke(path([s.A,s.top],false)));
+  g.sides.forEach(s=>ctx.stroke(path([s.A,s.ruleTop],false)));
   ctx.setLineDash([]);ctx.globalAlpha=1;ctx.strokeStyle='#000';ctx.lineWidth=lw*1.8;ctx.globalAlpha=.35;
   g.sides.forEach(s=>ctx.stroke(path(s.brow)));
   ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=lw;
