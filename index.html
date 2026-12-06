@@ -143,7 +143,8 @@ function geo(L,W,H){
   const chin=[Wd(-.36,bQ+.12),Wd(.36,bQ+.12),...neckIn(.55).reverse()];
   const tip=Wd(0,Math.min(bChin+.14,F(neck[8])[1]-.03));
   const tA=Wd(-.44,bLow+.04),tB=Wd(.44,bLow+.04);
-  const boucA=[...qb(tA,Wd(-.42,bChin-.12),tip,10),...qb(tip,Wd(.42,bChin-.12),tB,10).slice(1)];
+  const aL=Wd(-.1,bLow+.04),aR=Wd(.1,bLow+.04),wL=Wd(-.46,bChin-.22),wR=Wd(.46,bChin-.22);
+  const boucA=[...qb(aL,Wd(-.13,bChin-.42),wL, 10),...qb(wL,Wd(-.4,bChin+.04),tip, 10).slice(1),...qb(tip,Wd(.4,bChin+.04),wR, 10).slice(1),...qb(wR,Wd(.13,bChin-.42),aR, 10).slice(1)];
   return {mw,full:[...cA,...NOSE.map(P),...cB,...sB.before.slice().reverse(),...neck.slice().reverse(),...sA.before],
     must,mustA:[must,corner(fA,1),corner(fB,-1)],bouc,boucA,chin,lip,jaw:JAW.map(P),neck,cheekA:cA,cheekB:cB,lips:LIPS.map(i=>lerp(P(i),Mc,.28)),shave,band:[...JAW.map(P),...JAW.map(P).reverse().map(p=>{const d=sub(ctr,p),n=Math.hypot(...d)||1;return add(p,mul(d,.24*mw/n))})],bandIn:JAW.map(P).map(p=>{const d=sub(ctr,p),n=Math.hypot(...d)||1;return add(p,mul(d,.24*mw/n))})};
 }
