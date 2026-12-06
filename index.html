@@ -49,9 +49,11 @@ input[type=range]{width:100%;accent-color:var(--red);height:30px}
   <div class="bot">
     <div class="leg" id="leg"></div>
     <div id="adj">
-      <label class="sl"><span>Haut des pattes</span><input type="range" id="side" min="0" max="3" step="0.05"></label>
+      <div id="adjB"><label class="sl"><span>Haut des pattes</span><input type="range" id="side" min="0" max="3" step="0.05"></label>
       <label class="sl"><span>Ligne des joues</span><input type="range" id="cheek" min="-0.4" max="0.9" step="0.01"></label>
-      <label class="sl"><span>Limite du cou</span><input type="range" id="neck" min="0" max="1.2" step="0.01"></label>
+      <label class="sl"><span>Limite du cou</span><input type="range" id="neck" min="0" max="1.2" step="0.01"></label></div>
+      <div id="adjS" hidden><label class="sl"><span>Contour sourcils</span><input type="range" id="bm" min="0" max="0.8" step="0.01"></label>
+      <label class="sl"><span>Début des sourcils</span><input type="range" id="bs" min="-0.4" max="1.2" step="0.01"></label></div>
       <label class="sl"><span>Remplissage</span><input type="range" id="op" min="0" max="70" step="1"></label>
     </div>
     <div class="step"><button id="prev" aria-label="Étape précédente">‹</button><div id="stepTxt"></div><button id="next" aria-label="Étape suivante">›</button></div>
@@ -81,19 +83,23 @@ const STYLES=[
  steps:[['Joues','BaByliss · sabot 2–3 mm','Toute la zone bleue, sans toucher le bouc ni la moustache.'],['Contour de la mâchoire','BaByliss · sabot 3–4 mm','La bande violette le long de l\'os.'],['Bouc','BaByliss · sabot 5–6 mm','Dans le contour orange du bas du menton. Sous la lèvre (vert) : ne coupe pas.'],['Fondu','BaByliss · sabot 4 mm','À la limite bouc / joues, petits gestes en décollant.'],['Moustache','BaByliss · sabot 4–6 mm','Dans le contour orange au-dessus de la bouche.'],['Cou et lèvre','OneBlade · sans sabot','Rase sous la ligne rouge, puis dégage la lèvre.']]},
 {id:'pleine',name:'Barbe + bouc',z:[['full','b5','Joues'],['jaw','b8','Fondu mâchoire'],['bouc','b13','Bouc'],['lip','b13','Sous la lèvre'],['must','b13','Moustache']],
  steps:[['Pousse','4 à 6 semaines','Ne touche ni au menton ni à la moustache. Cou net tous les 3–4 jours, joues au sabot 6 mm une fois par semaine.'],['Joues','BaByliss · sabot 6 mm','Toute la zone bleue, sans toucher le bouc ni la moustache.'],['Fondu','BaByliss · sabot 8 mm','La bande violette, en remontant vers le menton.'],['Bouc','BaByliss · sabot le plus long','Dans le contour rose. Sinon peigne + ciseaux.'],['Forme du bouc','OneBlade · sans sabot','Largeur de la bouche, arrondi en bas. Commence large.'],['Moustache','Ciseaux','Même longueur que le bouc, dégage juste le bord de la lèvre.'],['Cou','OneBlade · sans sabot','Rase tout ce qui est hachuré.'],['Coiffage','Baume + brosse','Brosse vers le bas, sèche-cheveux pour calmer les frisottis.']]},
+{id:'sourcils',name:'Sourcils',brow:true,z:[],
+ steps:[['Prépare','Lunettes enlevées','Enlève tes lunettes, lumière de face, visage proche du téléphone. Les tracés se calent sur tes sourcils.'],['Entre les sourcils','Pince (ou OneBlade sans sabot)','Enlève tout ce qui est dans la zone hachurée rouge. À la pince, poil par poil, dans le sens de la pousse. La OneBlade va plus vite, mais ne mords pas sur le début des sourcils.'],['Couper les longs','Petit peigne + petits ciseaux','Brosse les sourcils vers le haut, coupe ce qui dépasse au-dessus de la ligne blanche. Puis brosse vers le bas et fais pareil sous la ligne. Coupe peu à la fois.'],['Sous le sourcil','Pince','Seulement les poils isolés dans la zone jaune, entre le sourcil et la paupière. Pas ceux qui touchent le sourcil.'],['Au-dessus','Ne touche pas','On ne retouche jamais le dessus d\'un sourcil d\'homme, ni son épaisseur, ni sa courbe.'],['Vérifie','Recule','Regarde de loin et compare les deux côtés. En cas de doute, n\'enlève rien de plus. Entretien toutes les 3 à 4 semaines.']]},
 {id:'ancre',name:'Ancre GTA',z:[['full','l1','Joues'],['boucA','l10','Bouc'],['mustA','l8','Moustache'],['lip','free','Sous la lèvre']],
  steps:[['Joues très courtes','BaByliss · sabot le plus court','Zone bleue uniquement, garde une ombre.'],['Dessine le bouc','OneBlade · sans sabot','Suis le contour rose : large en haut, pointe en bas. Commence large.'],['Longueur du bouc','BaByliss · sabot 8–10 mm max','Égalise dans le contour rose.'],['Moustache','BaByliss · sabot 6–8 mm','Coins qui descendent le long de la bouche.'],['Sous la lèvre','Ne touche pas','Laisse ce qui pousse.'],['Contours','OneBlade · sans sabot','Cou net sous la ligne rouge, lèvre dégagée.']]}];
 
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('barbe_'+k));return v??d}catch(_){return d}},set(k,v){try{localStorage.setItem('barbe_'+k,JSON.stringify(v))}catch(_){}}};
 let st=store.get('style','bouc'),stepI=0,fill=store.get('fill',true);
-let prm={side:2,cheek:.25,neck:.6,op:28,...store.get('prm2',{})};
-['side','cheek','neck','op'].forEach(k=>{const el=$('#'+k);el.value=prm[k];el.oninput=()=>{prm[k]=+el.value;store.set('prm2',prm)}});
+let prm={side:2,cheek:.25,neck:.6,op:28,bm:.25,bs:.3,...store.get('prm2',{})};
+['side','cheek','neck','op','bm','bs'].forEach(k=>{const el=$('#'+k);el.value=prm[k];el.oninput=()=>{prm[k]=+el.value;store.set('prm2',prm)}});
 const sty=()=>STYLES.find(s=>s.id===st)||STYLES[1];
 
 function renderUI(){
   $('#styles').innerHTML=STYLES.map(s=>`<button data-id="${s.id}" aria-pressed="${s.id===st}">${s.name}</button>`).join('');
   const S=sty();stepI=clamp(stepI,0,S.steps.length-1);const [t,tool,d]=S.steps[stepI];
   $('#stepTxt').innerHTML=`<small>Étape ${stepI+1}/${S.steps.length}</small><b>${t}</b><span class="tool">${tool}</span><small>${d}</small>`;
+  $('#adjB').hidden=!!S.brow;$('#adjS').hidden=!S.brow;
+  if(S.brow){$('#leg').innerHTML=`<span><i style="background:#fff;height:3px"></i>Contour à garder</span><span><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>À enlever entre les sourcils</span><span><i style="background:#ffd54a"></i>Poils isolés à la pince</span>`}else
   $('#leg').innerHTML=S.z.map(([,l,lab,mm])=>`<span><i style="background:${LEN[l]}"></i>${lab} ${mm||LT[l]}</span>`).join('')+`<span><i style="background:var(--red);height:3px"></i>Limite de rasage</span><span><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>À raser à blanc</span>`;
   $('#bFill').setAttribute('aria-pressed',fill);
 }
@@ -143,7 +149,44 @@ function geo(L,W,H){
 }
 
 /* lissage des repères pour éviter que ça tremble */
-const USED=[...new Set([...JAW,...SIDE_A,...SIDE_B,...LIPS,...NOSE,152,17,181,405,84,314,2,168,1,13])];
+const BR=[{up:[70,63,105,66,107],lo:[46,53,52,65,55],ala:98,ein:133,lid:[246,161,160,159,158,157,173]},{up:[300,293,334,296,336],lo:[276,283,282,295,285],ala:327,ein:362,lid:[466,388,387,386,385,384,398]}];
+const USED=[...new Set([...JAW,...SIDE_A,...SIDE_B,...LIPS,...NOSE,152,17,181,405,84,314,2,168,1,13,9,...BR.flatMap(b=>[...b.up,...b.lo,...b.lid,b.ala,b.ein])])];
+function browGeo(L,W,H){
+  const P=i=>[L[i].x*W,L[i].y*H],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],nrm=a=>{const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l]};
+  const mid=P(168);
+  const sides=BR.map(b=>{
+    const up=b.up.map(P),lo=b.lo.map(P),all=[...up,...lo],c=mul(all.reduce((s,p)=>add(s,p),[0,0]),1/all.length);
+    const bh=up.reduce((s,p,i)=>s+Math.hypot(...sub(p,lo[i])),0)/up.length||1;
+    const ex=p=>{const d=nrm(sub(p,c));return add(p,mul(d,prm.bm*bh))};
+    const upE=up.map(ex),loE=lo.map(ex);
+    const A=P(b.ala),E=P(b.ein),dir=nrm(sub(E,A));
+    let hv=sub(mid,A);hv=nrm(sub(hv,mul(dir,dot(hv,dir))));
+    const tTop=dot(sub(up[4],A),dir)+1.1*bh,tBot=dot(sub(mid,A),dir);
+    const off=mul(hv,prm.bs*bh);
+    const top=add(add(A,mul(dir,tTop)),off),bot=add(add(A,mul(dir,tBot)),off);
+    const under=[...loE,...b.lid.map(i=>lerp(P(i),c,.42)).reverse()];
+    return {brow:[...upE,...loE.slice().reverse()],upE,top,bot,A,under,bh};
+  });
+  return {sides,glab:[sides[0].top,sides[1].top,sides[1].bot,sides[0].bot]};
+}
+function drawBrows(L){
+  const W=cv.width,H=cv.height;const g=browGeo(L,W,H),lw=Math.max(2,g.sides[0].bh*.12);
+  const browsP=new Path2D();g.sides.forEach(s=>browsP.addPath(path(s.brow)));
+  ctx.save();
+  g.sides.forEach(s=>{const p=path(s.under);ctx.save();const cl=new Path2D();cl.rect(0,0,W,H);cl.addPath(browsP);ctx.clip(cl,'evenodd');
+    if(fill){ctx.globalAlpha=Math.min(.55,prm.op/100+.1);ctx.fillStyle='#ffd54a';ctx.fill(p)}
+    ctx.globalAlpha=.95;ctx.strokeStyle='#ffd54a';ctx.lineWidth=lw*.7;ctx.setLineDash([lw*1.5,lw]);ctx.stroke(p);ctx.restore()});
+  const gp=path(g.glab);
+  if(fill){ctx.globalAlpha=Math.min(.7,prm.op/100+.25);ctx.fillStyle=hatch(lw);ctx.fill(gp)}
+  ctx.globalAlpha=1;ctx.setLineDash([lw*1.5,lw]);ctx.strokeStyle='#ff3b55';ctx.lineWidth=lw*.8;ctx.stroke(gp);
+  ctx.setLineDash([lw*.6,lw*.9]);ctx.strokeStyle='#ffffff';ctx.lineWidth=lw*.5;ctx.globalAlpha=.7;
+  g.sides.forEach(s=>ctx.stroke(path([s.A,s.top],false)));
+  ctx.setLineDash([]);ctx.globalAlpha=1;ctx.strokeStyle='#000';ctx.lineWidth=lw*1.8;ctx.globalAlpha=.35;
+  g.sides.forEach(s=>ctx.stroke(path(s.brow)));
+  ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=lw;
+  g.sides.forEach(s=>ctx.stroke(path(s.brow)));
+  ctx.restore();
+}
 let sm=null;
 function smooth(L){
   if(!sm){sm={};USED.forEach(i=>sm[i]={x:L[i].x,y:L[i].y,z:L[i].z||0});return sm}
@@ -157,6 +200,7 @@ function path(pts,close=true){const p=new Path2D();pts.forEach((q,i)=>i?p.lineTo
 function draw(L){
   const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
   if(!L)return;
+  if(sty().brow){drawBrows(L);return}
   const g=geo(L,W,H),S=sty(),lw=Math.max(2,g.mw*.035);
   const fullP=path(g.full),lipsP=path(g.lips);
   ctx.save();
