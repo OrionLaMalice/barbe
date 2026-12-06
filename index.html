@@ -27,6 +27,8 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;t
 input[type=range]{width:100%;accent-color:var(--red);height:30px}
 #adj{display:none;background:var(--glass);border-radius:14px;padding:8px 12px;margin-bottom:8px}
 #adj.on{display:block}
+#view.v1 .top,#view.v1 .bot,#view.v2 .top,#view.v2 .bot{display:none}#view.v2 canvas{visibility:hidden}
+#vbtn{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 10px);font-size:13px;font-weight:600;opacity:.8}
 #msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:var(--glass);border-radius:14px;padding:12px 16px;text-align:center;max-width:86vw;pointer-events:none}
 #start{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#111;text-align:center}
 #start h1{font-size:34px;margin:0 0 8px;letter-spacing:.01em}
@@ -43,16 +45,17 @@ input[type=range]{width:100%;accent-color:var(--red);height:30px}
   <canvas id="cv"></canvas>
   <div class="top" id="styles"></div>
   <div id="msg">Démarrage…</div>
+  <button id="vbtn" hidden></button>
   <div class="bot">
     <div class="leg" id="leg"></div>
     <div id="adj">
       <label class="sl"><span>Haut des pattes</span><input type="range" id="side" min="0" max="3" step="0.05"></label>
       <label class="sl"><span>Ligne des joues</span><input type="range" id="cheek" min="-0.4" max="0.9" step="0.01"></label>
-      <label class="sl"><span>Ligne du cou</span><input type="range" id="neck" min="-0.1" max="0.6" step="0.01"></label>
+      <label class="sl"><span>Limite du cou</span><input type="range" id="neck" min="0" max="1.2" step="0.01"></label>
       <label class="sl"><span>Remplissage</span><input type="range" id="op" min="0" max="70" step="1"></label>
     </div>
     <div class="step"><button id="prev" aria-label="Étape précédente">‹</button><div id="stepTxt"></div><button id="next" aria-label="Étape suivante">›</button></div>
-    <div class="row"><button id="bAdj">Réglages</button><button id="bFill">Zones</button><button id="bStop">Arrêter</button></div>
+    <div class="row"><button id="bAdj">Réglages</button><button id="bFill">Zones</button><button id="bView">Masquer</button><button id="bStop">Arrêter</button></div>
   </div>
 </div>
 <div id="start">
@@ -81,15 +84,15 @@ const STYLES=[
 
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('barbe_'+k));return v??d}catch(_){return d}},set(k,v){try{localStorage.setItem('barbe_'+k,JSON.stringify(v))}catch(_){}}};
 let st=store.get('style','bouc'),stepI=0,fill=store.get('fill',true);
-let prm={side:2,cheek:.25,neck:.08,op:28,...store.get('prm',{})};
-['side','cheek','neck','op'].forEach(k=>{const el=$('#'+k);el.value=prm[k];el.oninput=()=>{prm[k]=+el.value;store.set('prm',prm)}});
+let prm={side:2,cheek:.25,neck:.6,op:28,...store.get('prm2',{})};
+['side','cheek','neck','op'].forEach(k=>{const el=$('#'+k);el.value=prm[k];el.oninput=()=>{prm[k]=+el.value;store.set('prm2',prm)}});
 const sty=()=>STYLES.find(s=>s.id===st)||STYLES[1];
 
 function renderUI(){
   $('#styles').innerHTML=STYLES.map(s=>`<button data-id="${s.id}" aria-pressed="${s.id===st}">${s.name}</button>`).join('');
   const S=sty();stepI=clamp(stepI,0,S.steps.length-1);const [t,tool,d]=S.steps[stepI];
   $('#stepTxt').innerHTML=`<small>Étape ${stepI+1}/${S.steps.length}</small><b>${t}</b><span class="tool">${tool}</span><small>${d}</small>`;
-  $('#leg').innerHTML=S.z.map(([,l,lab,mm])=>`<span><i style="background:${LEN[l]}"></i>${lab} ${mm||LT[l]}</span>`).join('')+`<span><i style="background:var(--red);height:3px"></i>Cou : rasé dessous</span>`;
+  $('#leg').innerHTML=S.z.map(([,l,lab,mm])=>`<span><i style="background:${LEN[l]}"></i>${lab} ${mm||LT[l]}</span>`).join('')+`<span><i style="background:var(--red);height:3px"></i>Limite de rasage</span><span><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>À raser à blanc</span>`;
   $('#bFill').setAttribute('aria-pressed',fill);
 }
 $('#styles').onclick=e=>{const b=e.target.closest('[data-id]');if(b){st=b.dataset.id;stepI=0;store.set('style',st);renderUI()}};
@@ -118,7 +121,10 @@ function geo(L,W,H){
   const curve=(S0,E)=>qb(S0,add(lerp(S0,E,.5),mul(uy,-prm.cheek*mw)),E);
   const cA=curve(sA.pt,EA),cB=curve(sB.pt,EB).reverse();
   const ctr=Wd(0,(F(P(2))[1]+bChin)/2*.6);
-  const neck=JAW.map((i,k)=>{const p=P(i),d0=sub(p,ctr),n0=Math.hypot(...d0)||1,d=add(mul(d0,.35/n0),mul(uy,.65)),n=Math.hypot(...d)||1,w=.4+.6*(1-Math.abs(k-8)/8);return add(p,mul(d,prm.neck*mw*w/n))});
+  const V=i=>[L[i].x*W,L[i].y*H,(L[i].z||0)*W],v3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],n3=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)},d3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const R3=n3(v3(V(291),V(61)));let D3=v3(V(152),V(168));D3=n3(D3.map((x,j)=>x-d3(D3,R3)*R3[j]));let F3=n3(cr(R3,D3));const M3=V(13);if(d3(v3(V(1),M3),F3)<0)F3=F3.map(x=>-x);
+  const neck=JAW.map((i,k)=>{const p=P(i),t=1-Math.abs(k-8)/8,w=t*t*(3-2*t);const back=prm.neck*mw*w,down=mw*(.08+.12*w);return add(p,[-F3[0]*back+D3[0]*down,-F3[1]*back+D3[1]*down])});
+  const shave=[...neck,...neck.slice().reverse().map((p,k)=>add(p,[D3[0]*mw*1.1,D3[1]*mw*1.1]))];
   const fA=F(P(61)),fB=F(P(291));
   const must=[Wd(nA[0]-.1,nA[1]+.12),...NOSE.map(P),Wd(nB[0]+.1,nB[1]+.12),Wd(fB[0]+.07,fB[1]+.1),...UPL.map(i=>add(P(i),mul(uy,.06*mw))),Wd(fA[0]-.07,fA[1]+.1)];
   const corner=(f,s)=>[Wd(f[0]-.06*s,f[1]-.02),Wd(f[0]-.1*s,bLow+.42),Wd(f[0]+.02*s,bLow+.42),Wd(f[0]+.03*s,f[1]+.05)];
@@ -131,19 +137,20 @@ function geo(L,W,H){
   const tA=Wd(-.44,bLow+.04),tB=Wd(.44,bLow+.04);
   const boucA=[...qb(tA,Wd(-.42,bChin-.12),tip,10),...qb(tip,Wd(.42,bChin-.12),tB,10).slice(1)];
   return {mw,full:[...cA,...NOSE.map(P),...cB,...sB.before.slice().reverse(),...neck.slice().reverse(),...sA.before],
-    must,mustA:[must,corner(fA,1),corner(fB,-1)],bouc,boucA,chin,lip,jaw:JAW.map(P),neck,cheekA:cA,cheekB:cB,lips:LIPS.map(i=>lerp(P(i),Mc,.28))};
+    must,mustA:[must,corner(fA,1),corner(fB,-1)],bouc,boucA,chin,lip,jaw:JAW.map(P),neck,cheekA:cA,cheekB:cB,lips:LIPS.map(i=>lerp(P(i),Mc,.28)),shave};
 }
 
 /* lissage des repères pour éviter que ça tremble */
-const USED=[...new Set([...JAW,...SIDE_A,...SIDE_B,...LIPS,...NOSE,152,17,181,405,84,314,2])];
+const USED=[...new Set([...JAW,...SIDE_A,...SIDE_B,...LIPS,...NOSE,152,17,181,405,84,314,2,168,1,13])];
 let sm=null;
 function smooth(L){
-  if(!sm){sm={};USED.forEach(i=>sm[i]={x:L[i].x,y:L[i].y});return sm}
+  if(!sm){sm={};USED.forEach(i=>sm[i]={x:L[i].x,y:L[i].y,z:L[i].z||0});return sm}
   let mv=0;USED.forEach(i=>{mv=Math.max(mv,Math.abs(L[i].x-sm[i].x)+Math.abs(L[i].y-sm[i].y))});
-  const a=mv>.03?.75:.35;USED.forEach(i=>{sm[i].x+=(L[i].x-sm[i].x)*a;sm[i].y+=(L[i].y-sm[i].y)*a});return sm;
+  const a=mv>.03?.75:.35;USED.forEach(i=>{sm[i].x+=(L[i].x-sm[i].x)*a;sm[i].y+=(L[i].y-sm[i].y)*a;sm[i].z+=((L[i].z||0)-sm[i].z)*a});return sm;
 }
 
 const vid=$('#vid'),cv=$('#cv'),ctx=cv.getContext('2d');
+let hp=null,hpw=0;function hatch(lw){const s=Math.max(8,Math.round(lw*4));if(hp&&hpw===s)return hp;const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');x.strokeStyle='#ff3b55';x.lineWidth=s/3.5;x.beginPath();x.moveTo(-1,s+1);x.lineTo(s+1,-1);x.moveTo(-1,1);x.lineTo(1,-1);x.moveTo(s-1,s+1);x.lineTo(s+1,s-1);x.stroke();hp=ctx.createPattern(c,'repeat');hpw=s;return hp}
 function path(pts,close=true){const p=new Path2D();pts.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));if(close)p.closePath();return p}
 function draw(L){
   const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
@@ -166,6 +173,8 @@ function draw(L){
   // ligne des joues (bord haut) bien visible
   ctx.globalAlpha=1;ctx.lineWidth=lw;ctx.strokeStyle='#ffffff';ctx.setLineDash([]);
   ctx.stroke(path(g.cheekA,false));ctx.stroke(path(g.cheekB,false));
+  // zone à raser
+  if(fill){ctx.save();ctx.globalAlpha=Math.min(.6,prm.op/100+.15);ctx.fillStyle=hatch(lw);ctx.fill(path(g.shave));ctx.restore()}
   // ligne du cou
   ctx.strokeStyle='#000';ctx.lineWidth=lw*1.9;ctx.globalAlpha=.35;ctx.stroke(path(g.neck,false));
   ctx.globalAlpha=1;ctx.strokeStyle='#ff3b55';ctx.lineWidth=lw*1.2;ctx.setLineDash([lw*2.5,lw*1.2]);ctx.stroke(path(g.neck,false));ctx.setLineDash([]);
@@ -201,7 +210,12 @@ async function loop(){
   if(!busy&&vid.readyState>=2){busy=true;try{await fm.send({image:vid})}catch(_){busy=false}}
   requestAnimationFrame(loop);
 }
-function stop(){running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;try{wake&&wake.release()}catch(_){}wake=null;sm=null;$('#view').hidden=true;$('#start').hidden=false;$('#go').disabled=false;$('#go').textContent='Lancer la caméra'}
+function stop(){setView(0);running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;try{wake&&wake.release()}catch(_){}wake=null;sm=null;$('#view').hidden=true;$('#start').hidden=false;$('#go').disabled=false;$('#go').textContent='Lancer la caméra'}
+let vw=0;const VL=['','Caméra seule','Tout afficher'];
+function setView(v){vw=v;const el=$('#view');el.classList.toggle('v1',v===1);el.classList.toggle('v2',v===2);const b=$('#vbtn');b.hidden=v===0;b.textContent=VL[v]}
+$('#bView').onclick=e=>{e.stopPropagation();setView(1)};
+$('#vbtn').onclick=e=>{e.stopPropagation();setView(vw===1?2:0)};
+$('#view').addEventListener('click',e=>{if(vw&&e.target===cv||vw&&e.target===vid)setView(0)});
 $('#go').onclick=start;$('#bStop').onclick=stop;
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&running){try{wake=await navigator.wakeLock.request('screen')}catch(_){}}});
 }
