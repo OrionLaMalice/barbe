@@ -135,7 +135,7 @@ function geo(L,W,H){
   const shave=[...neck,...neck.slice().reverse().map((p,k)=>add(p,[D3[0]*mw*1.1,D3[1]*mw*1.1]))];
   const fA=F(P(61)),fB=F(P(291));
   const must=[Wd(nA[0]-.1,nA[1]+.12),...NOSE.map(P),Wd(nB[0]+.1,nB[1]+.12),Wd(fB[0]+.07,fB[1]+.1),...UPL.map(i=>add(P(i),mul(uy,.06*mw))),Wd(fA[0]-.07,fA[1]+.1)];
-  const corner=(f,s)=>[Wd(f[0]-.06*s,f[1]-.02),Wd(f[0]-.1*s,bLow+.42),Wd(f[0]+.02*s,bLow+.42),Wd(f[0]+.03*s,f[1]+.05)];
+  const corner=(f,s)=>[Wd(f[0]-.06*s,f[1]-.02),Wd(f[0]-.08*s,bLow+.14),Wd(f[0]-.01*s,bLow+.16),Wd(f[0]+.03*s,f[1]+.05)];
   const f181=F(P(181)),f405=F(P(405));
   const lip=[...[181,84,17,314,405].map(P),Wd(f405[0],bQ),Wd(f181[0],bQ)];
   const neckIn=lim=>neck.filter(p=>Math.abs(F(p)[0])<lim);
@@ -144,7 +144,7 @@ function geo(L,W,H){
   const tip=Wd(0,Math.min(bChin+.14,F(neck[8])[1]-.03));
   const tA=Wd(-.44,bLow+.04),tB=Wd(.44,bLow+.04);
   const aL=Wd(-.1,bLow+.04),aR=Wd(.1,bLow+.04),wL=Wd(-.46,bChin-.22),wR=Wd(.46,bChin-.22);
-  const boucA=[...qb(aL,Wd(-.13,bChin-.42),wL, 10),...qb(wL,Wd(-.4,bChin+.04),tip, 10).slice(1),...qb(tip,Wd(.4,bChin+.04),wR, 10).slice(1),...qb(wR,Wd(.13,bChin-.42),aR, 10).slice(1)];
+  const boucA=[...qb(aL,Wd(-.13,bChin-.42),wL, 10),...qb(wL,Wd(-.22,bChin+.02),tip, 10).slice(1),...qb(tip,Wd(.22,bChin+.02),wR, 10).slice(1),...qb(wR,Wd(.13,bChin-.42),aR, 10).slice(1)];
   return {mw,full:[...cA,...NOSE.map(P),...cB,...sB.before.slice().reverse(),...neck.slice().reverse(),...sA.before],
     must,mustA:[must,corner(fA,1),corner(fB,-1)],bouc,boucA,chin,lip,jaw:JAW.map(P),neck,cheekA:cA,cheekB:cB,lips:LIPS.map(i=>lerp(P(i),Mc,.28)),shave,band:[...JAW.map(P),...JAW.map(P).reverse().map(p=>{const d=sub(ctr,p),n=Math.hypot(...d)||1;return add(p,mul(d,.24*mw/n))})],bandIn:JAW.map(P).map(p=>{const d=sub(ctr,p),n=Math.hypot(...d)||1;return add(p,mul(d,.24*mw/n))})};
 }
